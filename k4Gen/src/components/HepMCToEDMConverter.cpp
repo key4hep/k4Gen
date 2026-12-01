@@ -139,7 +139,8 @@ StatusCode HepMCToEDMConverter::execute(const EventContext&) const {
 StatusCode HepMCToEDMConverter::finalize() {
   if (m_runInfo) {
     const auto& weightNames = m_runInfo->weight_names();
-    if (weightNames.size() > 1) {
+    // The names belong to the weights in the event header
+    if (!m_eventHeaderHandle.objKey().empty() && weightNames.size() > 1) {
       k4FWCore::putParameter(edm4hep::labels::EventWeightsNames, weightNames, this);
     }
     if (!m_runInfo->tools().empty()) {
