@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write twelve synthetic events that exercise the two example filter rules."""
+"""Write twelve synthetic events that exercise the example filter rules."""
 
 import argparse
 from pathlib import Path

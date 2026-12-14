@@ -6,7 +6,8 @@ The predicate examines the full MCParticles collection and returns one decision
 per event. Place detector algorithms after the filter in the same sequencer
 to run them on accepted events. To enable the example Delphes step, set both
 FCC_FILTER_DELPHES_CARD and FCC_FILTER_DELPHES_OUTPUT_SETTINGS to the paths of
-the detector card and output configuration. The default rule accepts all events.
+the detector card and output configuration. Choose a rule explicitly, including
+"all" for an unfiltered control run.
 """
 
 import os
@@ -16,35 +17,20 @@ from Configurables import EventCounter, EventDataSvc, FCCTruthEventFilter, Gaudi
 from Gaudi.Configuration import INFO, VERBOSE
 from k4FWCore import ApplicationMgr, IOSvc
 
-# These are example event-level physics rules, defined entirely in steering.
-# The compiled function receives the complete truth collection as "particles".
+# These are property values for the compiled filter. MinPt is inclusive, in GeV.
+# DaughterPair requires both signed PDG IDs among one parent's direct daughters,
+# irrespective of their momentum or status. Extra daughters are allowed.
 RULES = {
-    "all": "true",
-    "none": "false",
-    "stable_muon": """
-        std::any_of(particles.begin(), particles.end(), [](const auto& p) {
-            const auto v = p.getMomentum();
-            return std::abs(p.getPDG()) == 13 && p.getGeneratorStatus() == 1
-                && std::hypot(v.x, v.y) >= 5.0;
-        })
-    """,
-    "z_mumu": """
-        std::any_of(particles.begin(), particles.end(), [](const auto& p) {
-            if (std::abs(p.getPDG()) != 23) return false;
-            bool minus = false;
-            bool plus = false;
-            for (const auto d : p.getDaughters()) {
-                minus = minus || d.getPDG() == 13;
-                plus = plus || d.getPDG() == -13;
-            }
-            return minus && plus;
-        })
-    """,
+    "all": dict(Mode="All"),
+    "none": dict(Mode="None"),
+    "stable_muon": dict(Mode="Particle", AbsPdgId=13, GeneratorStatus=1, MinPt=5.0),
+    "two_muons": dict(Mode="Particle", AbsPdgId=13, GeneratorStatus=1, MinPt=2.0, MinCount=2),
+    "z_mumu": dict(Mode="DaughterPair", ParentAbsPdgId=23, AbsPdgId=13),
 }
 
-rule_name = os.environ.get("FCC_FILTER_RULE", "all")
+rule_name = os.environ.get("FCC_FILTER_RULE")
 if rule_name not in RULES:
-    raise ValueError(f"Unknown FCC_FILTER_RULE {rule_name!r}. Choose from {', '.join(RULES)}")
+    raise ValueError(f"Set FCC_FILTER_RULE explicitly to one of {', '.join(RULES)}. Got {rule_name!r}.")
 
 input_path = Path(os.environ["FCC_FILTER_INPUT"]).resolve()
 output_path = Path(os.environ["FCC_FILTER_OUTPUT"]).resolve()
@@ -61,7 +47,7 @@ collection = os.environ.get("FCC_FILTER_COLLECTION", "MCParticles")
 selection = FCCTruthEventFilter(
     "FCCSelection",
     InputCollection=collection,
-    Expression=" ".join(RULES[rule_name].splitlines()).strip(),
+    **RULES[rule_name],
 )
 members = [selection]
 detector_card = os.environ.get("FCC_FILTER_DELPHES_CARD")

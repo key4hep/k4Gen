@@ -9,7 +9,7 @@ from pathlib import Path
 import edm4hep  # Load dictionaries before using podio frames.
 from podio.reading import get_reader
 
-from check_functional_event_filter import check_execution, event_records, passes
+from check_functional_event_filter import EXPECTED, check_execution, event_records, passes
 
 
 def main():
@@ -17,7 +17,8 @@ def main():
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("log", type=Path)
-    parser.add_argument("--rule", choices=("all", "stable_muon", "z_mumu"), default="stable_muon")
+    parser.add_argument("--rule", choices=[name for name in EXPECTED if name != "none"],
+                        default="stable_muon")
     parser.add_argument("--collection", default="MCParticles")
     parser.add_argument("--reco-collection", default="ReconstructedParticles")
     parser.add_argument("--max-events", type=int)

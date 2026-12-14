@@ -4,7 +4,7 @@
 import argparse
 import re
 from itertools import islice
-from math import fsum, hypot
+from math import fsum, hypot, isfinite
 from pathlib import Path
 
 import edm4hep  # Load the EDM4hep dictionaries before reading the frames.
@@ -16,6 +16,7 @@ EXPECTED = {
     "none": (),
     "stable_muon": (102, 103, 106, 108, 109, 110),
     "z_mumu": (106, 107, 112),
+    "two_muons": (106, 108, 112),
 }
 WEIGHTS = dict(zip(range(101, 113),
                    (1.0, 0.5, 2.0, 1.5, 0.25, -1.0, 0.75, 1.25, 1.0, 2.0, 0.5, 1.75)))
@@ -49,15 +50,19 @@ def event_records(path, collection, max_events=None):
 
 
 def passes(rule, truth):
-    if rule == "stable_muon":
-        return any(abs(pdg) == 13 and status == 1 and hypot(px, py) >= 5
-                   for pdg, status, px, py, *_ in truth)
+    if rule in ("stable_muon", "two_muons"):
+        threshold, count = (5, 1) if rule == "stable_muon" else (2, 2)
+        momenta = (hypot(px, py) for pdg, status, px, py, *_ in truth
+                   if abs(pdg) == 13 and status == 1)
+        return sum(isfinite(pt) and pt >= threshold for pt in momenta) >= count
     if rule == "z_mumu":
         for pdg, _, _, _, _, _, daughters in truth:
             if abs(pdg) == 23 and {13, -13} <= {child_pdg for _, child_pdg in daughters}:
                 return True
         return False
-    return rule == "all"
+    if rule in ("all", "none"):
+        return rule == "all"
+    raise ValueError(f"Unknown filter rule {rule!r}")
 
 
 def describe(label, records):
