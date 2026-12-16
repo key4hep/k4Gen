@@ -89,6 +89,17 @@ add_test(NAME Pythia8WeightsCheck
 set_test_env(Pythia8WeightsCheck)
 set_tests_properties(Pythia8WeightsCheck PROPERTIES FIXTURES_REQUIRED pythia_weights_output)
 
+add_test(NAME FunctionalEventFilter
+         COMMAND python3 ${CMAKE_CURRENT_LIST_DIR}/tests/run_functional_event_filter.py)
+set_test_env(FunctionalEventFilter)
+
+option(K4GEN_TEST_FILTER_DELPHES "Test generator-level filtering with the Delphes IDEA card" OFF)
+if(K4GEN_TEST_FILTER_DELPHES)
+  add_test(NAME FunctionalEventFilterDelphes
+           COMMAND bash ${CMAKE_CURRENT_LIST_DIR}/tests/run_filter_delphes.sh)
+  set_test_env(FunctionalEventFilterDelphes)
+endif()
+
 #--- Install the example options to the directory where the spack installation
 #--- points the $K4GEN environment variable
 install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/options
